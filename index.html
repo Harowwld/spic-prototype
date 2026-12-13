@@ -64,6 +64,19 @@
   * { box-sizing: border-box; }
   :where(*, *::before, *::after) { border-radius: 0; }
   :where(button, input, select) { appearance: none; }
+  #main .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  #main .demo-controls button, #main .demo-controls select {
+    appearance: auto; border: var(--edge); padding: .36rem .6rem; font: inherit;
+    color: var(--ink); background: var(--paper);
+  }
+  #main .demo-controls button:not(:disabled) { cursor: pointer; background: var(--mint); }
+  #main .demo-controls button:disabled { opacity: .65; }
+  #main .workflow-stack { display: grid; gap: 1rem; min-width: 0; }
+  #main .workflow-stack h3 { margin-bottom: .35rem; }
+  #main .workflow-status { min-height: 1.5em; }
+  #main .review-queue { grid-column: 1 / -1; }
+  #main .ledger .workflow-row { grid-template-columns: minmax(0, 1fr); }
+
   select {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4-4 4 4m-8 4 4 4 4-4' fill='none' stroke='%23151d16' stroke-width='1.5'/%3E%3C/svg%3E");
     background-position: right .45rem center;
@@ -473,7 +486,7 @@
     </nav>
   </div>
 </header>
-<main id="main">
+<main id="main" data-working-demo>
   <div class="hero grid-surface">
     <div class="wrap hero-grid">
       <div>
@@ -492,9 +505,9 @@
           <div class="receipt-head"><b>Demo Bin 01</b><span class="badge">Accepted</span></div>
           <dl>
             <dt>Available points</dt>
-            <dd><strong>120</strong></dd>
+            <dd><strong id="hero-balance">120</strong></dd>
           </dl>
-          <p>Plastic bottle classified as recyclable. <b>10 points earned.</b></p>
+          <p>Example: a recyclable plastic deposit earns <b>10 points.</b></p>
         </aside>
       </div>
     </div>
@@ -524,7 +537,7 @@
     <div class="wrap section-grid">
       <div>
         <h2>Scan a deposit</h2>
-        <p class="intro">Pick a demo bin location, then scan a mystery item. Scan results show sample earnings for one item.</p>
+        <p class="intro">Pick a fictional bin and item. The simulated scan updates your demo account. Choose Mixed material to try the staff review queue.</p>
       </div>
       <div class="scan-panel">
         <h3>Sorting station</h3>
@@ -536,7 +549,14 @@
               <option value="Community market entrance">Demo Bin 03 · Market</option>
             </select>
           </label>
-          <button type="button" id="scan-button">Scan item</button>
+          <label>Sample item
+            <select id="demo-item">
+              <option value="plastic">Plastic</option><option value="paper">Paper</option>
+              <option value="metal">Metal</option><option value="glass">Glass</option>
+              <option value="food">Food scraps</option><option value="mixed">Mixed material</option>
+            </select>
+          </label>
+          <button type="button" id="scan-button" disabled>Scan item</button>
         </div>
         <details>
           <summary>Locate selected bin</summary>
@@ -604,20 +624,23 @@
     <div class="wrap section-grid">
       <div>
         <h2>Disposal activity</h2>
-        <p class="intro">A sample resident’s recent deposits and the points each one earned.</p>
+        <p class="intro">Follow this fictional household’s deposits. Only accepted items earn points.</p>
       </div>
-      <ul class="ledger" data-motion="activity">
-        <li><div><h3>Plastic bottle</h3><p>Recyclable · +10 points</p></div><span class="badge">Accepted</span></li>
-        <li><div><h3>Mixed material</h3><p>Uncertain classification · No points yet</p></div><span class="badge held">Held for review</span></li>
-        <li><div><h3>Food scraps</h3><p>Biodegradable · 0 points</p></div><span class="badge">Recorded</span></li>
-      </ul>
+      <div class="workflow-stack">
+        <p><strong id="resident-balance">120</strong> available points · Fictional household</p>
+        <ul class="ledger" id="deposit-list" data-motion="activity">
+          <li><div><h3>Plastic bottle</h3><p>Recyclable · +10 points</p></div><span class="badge">Accepted</span></li>
+          <li><div><h3>Mixed material</h3><p>Uncertain classification · No points yet</p></div><span class="badge held">Held for review</span></li>
+          <li><div><h3>Food scraps</h3><p>Biodegradable · 0 points</p></div><span class="badge">Recorded</span></li>
+        </ul>
+      </div>
     </div>
   </section>
   <section id="rewards">
     <div class="wrap">
       <div>
         <h2>Rewards</h2>
-        <p class="intro">Compare sample rewards against the resident’s 120-point balance.</p>
+        <p class="intro">Reserve rewards with demo points, then try recording pickup as barangay staff.</p>
       </div>
       <div class="reward-grid" data-motion="rewards">
         <div>
@@ -639,16 +662,17 @@
           <h3>Sample rewards</h3>
           <div class="layered-card card-shadow">
             <div class="card-face">
-              <ul class="ledger">
+              <ul class="ledger" id="reward-list">
                 <li><div><h3>Seed packet</h3><p>100 points</p></div><span class="badge">Within balance</span></li>
                 <li><div><h3>Reusable bag</h3><p>150 points</p></div><span class="badge held">30 more points needed</span></li>
               </ul>
             </div>
           </div>
-          <details>
-            <summary>See a sample redemption</summary>
-            <p>Claiming a seed packet would use 100 points and leave 20. The barangay desk could verify the claim at pickup.</p>
-          </details>
+          <div class="workflow-stack">
+            <p id="reward-status" class="workflow-status" role="status"></p>
+            <h3>Reward claims</h3>
+            <ul id="claim-list" class="ledger"><li>No claims yet.</li></ul>
+          </div>
         </div>
       </div>
     </div>
@@ -657,47 +681,56 @@
     <div class="wrap section-grid">
       <div>
         <h2>Barangay report</h2>
-        <p class="intro">A sample week of participation across the community.</p>
+        <p class="intro">Live totals for this fictional household. Staff can classify or reject mixed deposits below.</p>
       </div>
       <div class="counts" data-motion="report">
         <div class="layered-card">
           <div class="card-tilt card-shadow">
-            <div class="card-face"><dl class="report-stat"><dt>Participating households</dt><dd>24</dd></dl></div>
+            <div class="card-face"><dl class="report-stat"><dt>Participating households</dt><dd id="stat-households">1</dd></dl></div>
           </div>
         </div>
         <div class="layered-card">
           <div class="card-tilt card-shadow">
-            <div class="card-face"><dl class="report-stat"><dt>Classified deposits</dt><dd>84</dd></dl></div>
+            <div class="card-face"><dl class="report-stat"><dt>Classified deposits</dt><dd id="stat-classified">2</dd></dl></div>
           </div>
         </div>
         <div class="layered-card">
           <div class="card-tilt card-shadow">
-            <div class="card-face"><dl class="report-stat"><dt>Recyclables among classified deposits</dt><dd>42</dd></dl></div>
+            <div class="card-face"><dl class="report-stat"><dt>Recyclables among classified deposits</dt><dd id="stat-recyclables">1</dd></dl></div>
           </div>
         </div>
         <div class="layered-card">
           <div class="card-tilt card-shadow">
-            <div class="card-face"><dl class="report-stat"><dt>Additional deposits awaiting review</dt><dd>3</dd></dl></div>
+            <div class="card-face"><dl class="report-stat"><dt>Additional deposits awaiting review</dt><dd id="stat-pending">1</dd></dl></div>
           </div>
         </div>
+      </div>
+      <div class="workflow-stack review-queue">
+        <h3>Staff review queue</h3>
+        <ul id="review-list" class="ledger"><li>Mixed material awaiting review.</li></ul>
+        <p id="review-status" class="workflow-status" role="status"></p>
       </div>
     </div>
   </section>
   <section id="sms">
     <div class="wrap section-grid">
       <div>
-        <h2>Access by SMS</h2>
-        <p class="intro">Residents could check balances and request reward claims at the barangay desk.</p>
-      </div>
-      <div class="layered-card" data-motion="sms">
-        <div class="card-tilt card-shadow">
-          <div class="card-face"><blockquote><b>Sample text message</b><p>Sort &amp; Score demo. Recyclable deposit accepted. You earned 10 points. Your balance is 120 points.</p></blockquote></div>
+        <h2>Assisted access</h2>
+        <p class="intro">Try checking points at the demo barangay desk. Messages stay in this simulated inbox. No SMS is sent.</p>
+        <div class="demo-controls">
+          <button id="check-balance" type="button" disabled>Check balance</button>
+          <button id="reset-demo" type="button" disabled>Reset demo data</button>
         </div>
+        <p id="demo-status" class="workflow-status" role="status"></p>
+      </div>
+      <div class="workflow-stack">
+        <h3>Demo inbox</h3>
+        <ul id="message-list" class="ledger"><li>No new messages.</li></ul>
       </div>
     </div>
   </section>
 </main>
 <footer><div class="wrap">Sort &amp; Score student prototype · <a href="design-language.html">Design language</a> · <a href="#main">Back to main content</a></div></footer>
-<script src="prototype.js?v=theme-waves"></script>
+<script src="prototype.js?v=functional-demo"></script>
 </body>
 </html>

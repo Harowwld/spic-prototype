@@ -128,21 +128,24 @@
   });
   pointsDialog?.addEventListener("close", () => button.focus({ preventScroll: true }));
 
-  button.addEventListener("click", async () => {
+  const workingDemo = document.querySelector("[data-working-demo]");
+  if (workingDemo) button.disabled = true;
+
+  const scan = async (material, record) => {
     if (button.getAttribute("aria-disabled") === "true") return;
-    const material = materials[Math.floor(Math.random() * materials.length)];
     const bin = branch.selectedOptions[0].textContent.split(" · ")[0];
+    const location = branch.value;
 
     button.setAttribute("aria-disabled", "true");
-    const item = material.icon.cloneNode(true);
-    item.setAttribute("width", "35");
-    item.setAttribute("height", "35");
-    itemIcon.replaceChildren(item);
+    const item = material.icon?.cloneNode(true);
+    item?.setAttribute("width", "35");
+    item?.setAttribute("height", "35");
+    itemIcon.replaceChildren(...(item ? [item] : []));
 
-    const screenItem = material.icon.cloneNode(true);
-    screenItem.setAttribute("width", "21");
-    screenItem.setAttribute("height", "21");
-    screenIcon.replaceChildren(screenItem);
+    const screenItem = material.icon?.cloneNode(true);
+    screenItem?.setAttribute("width", "21");
+    screenItem?.setAttribute("height", "21");
+    screenIcon.replaceChildren(...(screenItem ? [screenItem] : []));
     result.textContent = "Scanning at " + bin + "…";
     if (!reducedMotion.matches) {
       stage.dataset.state = "scanning";
@@ -150,11 +153,43 @@
     }
 
     stage.dataset.state = "done";
-    result.textContent = material.name + " identified at " + bin + ". Sample earnings: " + material.points + " points.";
-    button.removeAttribute("aria-disabled");
-    if (pointsDialog) {
-      earnedPoints.textContent = material.points + " sample points earned";
-      depositDetail.textContent = material.name + " identified at " + bin + ". Your demo balance stays the same.";
-      pointsDialog.showModal();
+    try {
+      const outcome = record ? await record(location) : {
+        title: material.points + " sample points earned",
+        message: material.name + " identified at " + bin + ". Design preview only.",
+      };
+      result.textContent = outcome.message;
+      if (pointsDialog) {
+        earnedPoints.textContent = outcome.title;
+        depositDetail.textContent = outcome.message;
+        pointsDialog.showModal();
+      }
+    } catch (error) {
+      result.textContent = error.message;
+      stage.dataset.state = "ready";
+    } finally {
+      button.removeAttribute("aria-disabled");
     }
-  });
+  };
+
+  function getMaterial(key) {
+    const names = { plastic: "Plastic", paper: "Paper", metal: "Metal", glass: "Glass", food: "Food scraps" };
+    return materials.find((material) => material.name === names[key]) ?? { name: "Mixed material", points: 0 };
+  }
+
+  if (!workingDemo) {
+    const sample = document.querySelector("#demo-item");
+    button.addEventListener("click", () => scan(sample ? getMaterial(sample.value) : materials[0]));
+  } else {
+    import("./demo-app.mjs").then(({ mount }) => {
+      const demo = mount();
+      const itemSelect = document.querySelector("#demo-item");
+      button.addEventListener("click", () => {
+        const key = itemSelect.value;
+        scan(getMaterial(key), (location) => demo.recordDeposit(key, location));
+      });
+      button.disabled = false;
+    }).catch(() => {
+      result.textContent = "The working demo could not load. Open the project over a local HTTP server.";
+    });
+  }

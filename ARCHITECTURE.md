@@ -2,17 +2,33 @@
 
 ## Hosted prototype
 
-GitHub Pages serves `index.html` directly from the root of `main`. The prototype also opens locally in a browser. Styles and fictional data are embedded in the HTML. Navigation uses section links, and the reward example opens with the browser’s native disclosure control. The shared `prototype.js` script simulates waste classification and shows the manually selected demo bin location. Scan points are illustrative and do not change the sample balance. The prototype needs no build step, API calls, device location, or stored user data.
+GitHub Pages serves `index.html` from the repository root. This branch adds a
+functional browser-only sandbox. To try it locally, run
+`python3 -m http.server 8080 --bind 127.0.0.1` in this checkout and open
+`http://127.0.0.1:8080`. Use HTTP rather than opening the HTML as a file.
 
-The separate `design-language.html` directory loads the prototype’s styles, SVG symbols, and component markup from `index.html` and runs previews with `prototype.js`. Open it through GitHub Pages or a local HTTP server so it can fetch the prototype markup.
-
-| Section | Demonstrates |
+| Section | Working sandbox behavior |
 | --- | --- |
-| Bin scanner | Demo branch location, simulated material classification, and sample earnings |
-| Resident dashboard | Accepted deposit, review hold, disposal history, and points balance |
-| Rewards | Points by waste type, reward costs, eligibility, and a worked redemption example |
-| Barangay report | Aggregate participation, classified deposits, and pending reviews |
-| SMS and assisted access | Sample notification and barangay desk support |
+| Bin scanner | Select a fictional item and bin, then simulate the scan; mixed material enters staff review. |
+| Resident dashboard | Deposit history and a balance derived from accepted deposits and reward claims. |
+| Rewards | Reserve an item only when points and stock allow it; record pickup without a second debit. |
+| Barangay report | Derive counts from deposits; approve a held deposit with a material or reject it. |
+| Assisted access | Check the stored balance and view a simulated inbox; no message leaves the browser. |
+
+`demo-state.mjs` owns the fictional seed, rules, and derived totals.
+`demo-app.mjs` stores the state in versioned localStorage and renders those
+same records across screens. Each action persists one complete snapshot.
+Supported browsers use Web Locks to serialize changes across tabs on the
+same origin. Without Web Locks, use the demo in one tab at a time. No data
+syncs to other browsers or devices. **Reset demo data** restores the
+fictional seed after confirmation. The design catalog uses separate static
+previews and cannot write to the sandbox.
+
+This is not a live pilot: no smart-bin hardware or automatic classification,
+account authentication, shared database, real rewards, staff permissions,
+or SMS provider. Both sides of the workflow are intentionally accessible in
+one browser for demonstration. Check the business rules with
+`node --test tests/demo-state.test.mjs`.
 
 ## Proposed pilot system
 
@@ -30,4 +46,4 @@ The separate `design-language.html` directory loads the prototype’s styles, SV
 - Confirm reward partners, SMS costs and consent, and who can access or retain resident records.
 - Define pilot evaluation criteria for classification accuracy, reliability, usability, and acceptance.
 
-Waste hauling and final processing are outside the study scope. The hosted page illustrates the flow using sample values. Pilot testing will determine whether the proposed design meets the study objectives.
+Waste hauling and final processing are outside the study scope. The sandbox exercises the flow using fictional data. Pilot testing will determine whether the proposed design meets the study objectives.
