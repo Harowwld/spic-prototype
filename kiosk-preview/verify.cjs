@@ -69,8 +69,25 @@ async function check(engine, width, reduced, material, seed, manual = false) {
     }
     await active("#issue");
     assert.equal(await p.locator("#barcode").count(), 0);
-    if (!reduced) await active("#physical-frame[data-shot=zoom]");
+    if (!reduced) {
+      // Hold beyond the old automatic zoom to prove the camera stays on the scanner.
+      await p.waitForTimeout(2500);
+      assert.equal(await frame.getAttribute("data-shot"), "scan");
+    }
+    const mixed = engine === "chromium" && width === 320;
+    if (mixed) {
+      await click("#another");
+      if ((await p.locator("#sensorDemo").getAttribute("open")) === null)
+        await click("#sensorDemo summary");
+      await p.locator("#sample").selectOption("metal");
+      await click("#scan");
+      await active("#issue");
+      assert.equal(await frame.getAttribute("data-shot"), "scan");
+      assert.equal(await frame.getAttribute("data-feed"), "0.000");
+      assert(await remains(), "Both scans should share the same canvas");
+    }
     await click("#issue");
+    if (!reduced) await active("#physical-frame[data-shot=zoom]");
     await active("#barcode");
     await p.waitForFunction(() => {
       const { top, bottom } = document.querySelector("#physical-frame").getBoundingClientRect();
@@ -86,7 +103,11 @@ async function check(engine, width, reduced, material, seed, manual = false) {
     const ticketText = await ticket.textContent();
     assert(ticketText.includes(`${label} · ${grams} g`));
     assert(ticketText.includes(`₱${amount}`));
-    assert.equal(await frame.getAttribute("data-item"), material);
+    if (mixed) {
+      assert(ticketText.includes("Metal · 250 g"));
+      assert(ticketText.includes("₱12.25"));
+    }
+    assert.equal(await frame.getAttribute("data-item"), mixed ? "metal" : material);
     const code = await ticket.locator("div").textContent();
     await active("#physical-frame[data-shot=print]");
     assert(

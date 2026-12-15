@@ -7,6 +7,7 @@ const physicalPreview = (() => {
   let scanAt = null;
   let item = null;
   let accepted = false;
+  let zoomAt = null;
   let feedAt = null;
   let receipt = null;
   let runtime = null;
@@ -14,12 +15,13 @@ const physicalPreview = (() => {
   let raf = 0;
   let lastFrame = -Infinity;
   let replayClose = false;
+  const zoomDuration = 850;
   const feedDuration = 2800;
   const closerDuration = 1030;
   const tinyPrintPause = 190;
 
   function reset() {
-    scanAt = feedAt = null;
+    scanAt = zoomAt = feedAt = null;
     item = null;
     accepted = false;
     receipt = null;
@@ -79,8 +81,12 @@ const physicalPreview = (() => {
     if (now - lastFrame >= 1000 / 31 || lastFrame === -Infinity) {
       lastFrame = now;
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const elapsed = now - scanAt;
-      const atSlot = elapsed >= timing.clipMs || reduced;
+      const scanElapsed = now - scanAt;
+      const zoomProgress = zoomAt === null ? 0 : Math.min(1, (now - zoomAt) / zoomDuration);
+      const elapsed = zoomAt === null
+        ? Math.min(scanElapsed, timing.zoomStartMs)
+        : timing.zoomStartMs + zoomProgress * (timing.clipMs - timing.zoomStartMs);
+      const atSlot = zoomProgress >= 1 || reduced;
       if (atSlot && accepted && receipt && feedAt === null) feedAt = now;
       const printMs =
         feedAt === null ? 0 : Math.max(0, now - feedAt - tinyPrintPause);
@@ -93,11 +99,11 @@ const physicalPreview = (() => {
       const stage =
         feedAt !== null
           ? "print"
-          : elapsed < timing.dropMs
-            ? "motion"
-            : elapsed < timing.zoomStartMs
-              ? "scan"
-              : "zoom";
+          : zoomAt !== null
+            ? "zoom"
+            : elapsed < timing.dropMs
+              ? "motion"
+              : "scan";
 
       updateLabel(frame, stage, translate);
       frame.dataset.feed = progress.toFixed(3);
@@ -112,7 +118,7 @@ const physicalPreview = (() => {
         enlarge: close,
       });
       if (feedAt !== null && (reduced || (progress >= 1 && close >= 1))) return;
-      if (atSlot && !accepted) return;
+      if (!accepted && (reduced || scanElapsed >= timing.zoomStartMs)) return;
     }
     raf = requestAnimationFrame(play);
   }
@@ -214,7 +220,8 @@ const physicalPreview = (() => {
     },
     finishDeposit(fixture) {
       item = fixture;
-      scanAt = performance.now() - timing.clipMs;
+      zoomAt = performance.now();
+      scanAt ??= zoomAt - timing.zoomStartMs;
       lastFrame = -Infinity;
       accepted = true;
     },
@@ -222,6 +229,7 @@ const physicalPreview = (() => {
       if (!accepted) return;
       context?.frame.querySelector(".kiosk-fallback-paper")?.remove();
       replayClose = Number(context?.frame.dataset.feed) === 1;
+      zoomAt = performance.now() - zoomDuration;
       feedAt = null;
       lastFrame = -Infinity;
     },

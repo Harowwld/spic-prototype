@@ -9,7 +9,7 @@ repeats the same voucher; **Finish** resets. Invalid test fixtures are rejected 
 
 The live view and the Remotion composition share the same Three.js scene
 (`motion/kiosk-renderer.js`). One WebGL canvas stays mounted for the whole
-drop, internal scan, camera zoom, and paper feed. The animated receipt is a textured mesh in that scene. Finish & print and Replay print bring the printer preview into view. The simulator draws its texture from the current app
+drop, internal scan, camera zoom, and paper feed. The animated receipt is a textured mesh in that scene. Between items, the camera stays on the scanner. Finish & print moves to the printer and then feeds the paper. Replay print feeds the same voucher from the printer view. The simulator draws its texture from the current app
 voucher, including the stored code and barcode. The app's original voucher
 remains available as accessible HTML. Reduced motion uses static views;
 without WebGL a 2D paper feed shows the voucher and barcode.
