@@ -1,0 +1,19 @@
+{
+  "name": "sort-score-kiosk-motion",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio index.jsx --public-dir ../assets",
+    "render": "remotion render index.jsx --public-dir ../assets",
+    "build:kiosk": "esbuild browser-entry.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=../kiosk-motion.bundle.js"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.550",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

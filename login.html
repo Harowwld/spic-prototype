@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staff sign-in · Sort &amp; Score</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="login.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap bar">
+        <a class="wordmark" href="./">Sort &amp; Score</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="station login-station">
+        <section class="controls">
+          <h1>Staff sign-in</h1>
+          <p>Use an offline demo account to open your workspace.</p>
+          <form id="login">
+            <label for="username">Username</label>
+            <input id="username" autocomplete="username" required />
+            <label for="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+            <button class="cta" type="submit">Sign in</button>
+            <p id="login-error" role="alert"></p>
+          </form>
+        </section>
+        <section class="controls">
+          <h2>Demo accounts</h2>
+          <p>Choose an account to sign in directly.</p>
+          <button type="button" data-role="staff">
+            Open Barangay Dashboard
+          </button>
+          <button type="button" data-role="pos">Open Cashier POS</button>
+          <p>
+            Manual sign-in: <code>barangay</code> or <code>cashier</code>. Both
+            use <code>demo</code>.
+          </p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
