@@ -255,6 +255,8 @@ ${button("scan", "Scan & weigh", "I-scan at timbangin")}${printVoucherButton()}`
 ${button("scan", "Scan & weigh", "I-scan at timbangin", true)}
 <p>${t("The demo picks a random recyclable and weight from 0 to 5 kg. To choose a specific item or test a fault, open Demo Controls.", "Random ang recyclable at ang timbang nito mula 0 hanggang 5 kg. Buksan ang mga kontrol ng demo kung gusto mong pumili ng item o sumubok ng error.")}</p>
 <p>${t("We save material, grams, value, time, voucher and station IDs locally to issue discounts and prevent reuse.", "Lokal na itinatala ang uri, gramo, halaga, oras at mga ID ng voucher at istasyon para sa diskuwento at pag-iwas sa muling paggamit.")}</p>`;
+    if (stage === "returning")
+      return `<h1>${t("Preparing the next item…", "Inihahanda ang susunod na item…")}</h1>`;
     if (stage === "deposit" || stage === "scan" || stage === "weigh")
       return `<h1>${stage === "deposit" ? t("Dropping item…", "Inihuhulog ang item…") : stage === "scan" ? t("Scanning…", "Sinusuri…") : t("Weighing…", "Tinitimbang…")}</h1><progress max="3" value="${stage === "deposit" ? 0 : stage === "scan" ? 1 : 2}"></progress>`;
     return `<article class="ticket"><b>DEMO ONLY · Kiosk-1A</b><h2>${itemCount(voucher.items.length)}</h2>${itemList(voucher.items)}<h1>${php(voucher.value)} ${t("off", "bawas")}</h1><svg id="barcode"></svg><div>${code(voucher)}</div>ID ${voucher.id}<br>${new Date(voucher.time).toISOString()}<p>${t("Present and surrender at Store-1A only", "Ibigay sa kahera ng Store-1A lamang")}</p></article><p>${t("Preview an 80 mm receipt here. Retrying uses the same voucher ID.", "Tingnan dito ang 80 mm na resibo. Pareho ang voucher ID kapag inulit.")}</p>${button("print", "Replay print", "Ulitin ang pag-print", true) + button("finish", "Finish", "Tapusin")}`;
@@ -264,7 +266,7 @@ ${button("scan", "Scan & weigh", "I-scan at timbangin", true)}
     const readingDisplay = signal
       ? `<p>Inductive ${signal[0]} · Capacitive ${signal[1]}<br>${signal.slice(2).join(" / ")} g · Tare ${tare} g</p>`
       : `<p>${t("Readings appear when the demo picks an item.", "Lalabas ang sukat kapag nakapili na ng item ang demo.")}</p>`;
-    return `<h2>${t("Demo sensors", "Mga sensor ng demo")}</h2><label>${t("Test deposit", "Subukang ihulog")}<select id="sample" ${stage === "start" && !busy ? "" : "disabled"}>${["random", ...Object.keys(samples)]
+    return `<h2>${t("Demo sensors", "Mga sensor ng demo")}</h2><label>${t("Test deposit", "Subukang ihulog")}<select id="sample" ${["start", "review"].includes(stage) && !busy ? "" : "disabled"}>${["random", ...Object.keys(samples)]
       .map(
         (k) =>
           `<option value="${k}" ${sample === k ? "selected" : ""}>${labels()[k]}</option>`,
@@ -480,7 +482,7 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
       });
     physicalPreview.show({
       stage,
-      showPreview: stage === "print" || sample === "random" || Object.hasOwn(rules, sample),
+      showPreview: ["print", "review", "returning"].includes(stage) || sample === "random" || Object.hasOwn(rules, sample),
       available: kioskAvailable,
       translate: t,
       ticket: $("barcode")?.closest(".ticket"),
@@ -522,13 +524,22 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
       }
     }, 90000);
   }
-  async function scan() {
+  async function scan(fromReview = false) {
+    busy = true;
+    if (fromReview) {
+      const duration = physicalPreview.returnToIntake();
+      if (duration) {
+        stage = "returning";
+        draw();
+        $("physical-frame")?.scrollIntoView({ block: "center", behavior: "instant" });
+        await wait(duration);
+      }
+    }
     physicalPreview.reset();
     const random = sample === "random";
     const fixture = random ? devices.randomRecyclable() : sample;
     const modeledItem = Object.hasOwn(rules, fixture);
     activeSignal = random ? devices.readRandomWeight(fixture, tare) : devices.read(fixture);
-    busy = true;
     if (modeledItem) {
       physicalPreview.startScan(fixture);
       stage = "deposit";
@@ -576,11 +587,7 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
     try {
       if (id === "restore") devices.restore();
       if (id === "scan" && page() === "kiosk" && stage === "start") await scan();
-      if (id === "another" && stage === "review") {
-        physicalPreview.reset();
-        activeSignal = null;
-        stage = "start";
-      }
+      if (id === "another" && page() === "kiosk" && stage === "review") await scan(true);
       if (id === "issue" && page() === "kiosk") await finishDeposit();
       if (id === "tare") tare = devices.empty();
       if (id === "finish") reset();
@@ -625,7 +632,7 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
       }
     } catch (e) {
       message = typeof e === "string" ? e : "storage";
-      if (stage === "deposit" || stage === "scan" || stage === "weigh") {
+      if (["returning", "deposit", "scan", "weigh"].includes(stage)) {
         physicalPreview.reset();
         activeSignal = null;
         stage = "start";
@@ -634,8 +641,7 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
       busy = false;
       draw();
       if (page() === "kiosk") {
-        if (id === "scan") ($("another") || $("scan") || $("restore"))?.focus();
-        if (id === "another") $("scan")?.focus();
+        if (["scan", "another"].includes(id)) ($("another") || $("scan") || $("restore"))?.focus();
         if (["issue", "print"].includes(id) && stage === "print") {
           const frame = $("physical-frame");
           if (frame?.closest("figure").hidden) $("print")?.focus();

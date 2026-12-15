@@ -5,6 +5,7 @@ const physicalPreview = (() => {
     return x * x * (3 - 2 * x);
   };
   let scanAt = null;
+  let intakeAt = null;
   let item = null;
   let accepted = false;
   let zoomAt = null;
@@ -21,7 +22,7 @@ const physicalPreview = (() => {
   const tinyPrintPause = 190;
 
   function reset() {
-    scanAt = zoomAt = feedAt = null;
+    scanAt = intakeAt = zoomAt = feedAt = null;
     item = null;
     accepted = false;
     receipt = null;
@@ -52,6 +53,7 @@ const physicalPreview = (() => {
         `The kiosk scans the ${en.toLowerCase()} inside`,
         `Sinusuri ang ${fil.toLowerCase()} sa loob ng kiosk`,
       ],
+      returning: ["Returning to the intake", "Bumabalik sa hulugan"],
       zoom: [
         "Moving toward the printer slot",
         "Lumalapit sa labasan ng voucher",
@@ -81,6 +83,13 @@ const physicalPreview = (() => {
     if (now - lastFrame >= 1000 / 31 || lastFrame === -Infinity) {
       lastFrame = now;
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (intakeAt !== null) {
+        const progress = reduced ? 1 : Math.min(1, (now - intakeAt) / timing.returnMs);
+        updateLabel(frame, "returning", translate);
+        runtime.renderer.render(0, 30, "return", "#76e5ae", { returnProgress: progress });
+        if (progress < 1) raf = requestAnimationFrame(play);
+        return;
+      }
       const scanElapsed = now - scanAt;
       const zoomProgress = zoomAt === null ? 0 : Math.min(1, (now - zoomAt) / zoomDuration);
       const elapsed = zoomAt === null
@@ -165,7 +174,9 @@ const physicalPreview = (() => {
           "Physical preview · Voucher printing",
           "Preview ng kiosk · Nagpi-print ng voucher",
         )
-      : stage === "deposit"
+      : stage === "returning"
+        ? translate("Physical preview · Returning to intake", "Preview ng kiosk · Bumabalik sa hulugan")
+        : stage === "deposit"
         ? translate("Physical preview · Deposit", "Preview ng kiosk · Paghulog")
         : translate(
             "Physical preview · Internal scan",
@@ -217,6 +228,13 @@ const physicalPreview = (() => {
       reset();
       item = fixture;
       scanAt = performance.now();
+    },
+    returnToIntake() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !runtime || scanAt === null)
+        return 0;
+      intakeAt = performance.now();
+      lastFrame = -Infinity;
+      return timing.returnMs;
     },
     finishDeposit(fixture) {
       item = fixture;

@@ -630,7 +630,7 @@ export function buildKiosk(canvas, width, height) {
     fps,
     shot,
     accent,
-    { feed = 0, enlarge = 0, accepted: confirmed, item = "plastic" } = {},
+    { feed = 0, enlarge = 0, accepted: confirmed, item = "plastic", returnProgress = 0 } = {},
   ) {
     const sec = frame / fps,
       handIn = smooth(sec / 0.78),
@@ -663,7 +663,9 @@ export function buildKiosk(canvas, width, height) {
       }
     }
     // The recyclable remains inside the cabinet. The lip and shutter hide it without a cut.
+    const returning = 1 - smooth(returnProgress);
     const closure =
+      shot === "return" ? returning :
       shot === "ready" ? 0 : shot === "drop" ? smooth((sec - 1.36) / 0.14) : 1;
     gate.rotation.x = (1 - closure) * 1.53;
     wrist.position.set(
@@ -676,7 +678,7 @@ export function buildKiosk(canvas, width, height) {
     wrist.visible = shot === "drop" && sec < 1.8;
 
     const scanProgress = smooth(sec / (timing.zoomStartMs / 1000));
-    const move = shot === "scan" ? 1 : shot === "ready" ? 0 : scanProgress;
+    const move = shot === "return" ? returning : shot === "scan" ? 1 : shot === "ready" ? 0 : scanProgress;
     const zoomStart = timing.zoomStartMs / 1000;
     // Finish the camera move ahead of the final frame so the live paper scene
     // starts on an exact match, including when the browser drops an end frame.

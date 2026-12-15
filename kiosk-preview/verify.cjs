@@ -76,11 +76,13 @@ async function check(engine, width, reduced, material, seed, manual = false) {
     }
     const mixed = engine === "chromium" && width === 320;
     if (mixed) {
-      await click("#another");
       if ((await p.locator("#sensorDemo").getAttribute("open")) === null)
         await click("#sensorDemo summary");
       await p.locator("#sample").selectOption("metal");
-      await click("#scan");
+      await click("#another");
+      await active("#physical-frame[data-shot=returning]");
+      await active("#physical-frame[data-shot=motion][data-item=metal]");
+      await active("#physical-frame[data-shot=scan][data-item=metal]");
       await active("#issue");
       assert.equal(await frame.getAttribute("data-shot"), "scan");
       assert.equal(await frame.getAttribute("data-feed"), "0.000");

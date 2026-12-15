@@ -1,6 +1,7 @@
 // Shared by the simulator and the Remotion composition; the drop completes
 // before the scanner may start. All offsets are measured from Scan & weigh.
 const kioskPreviewTiming = Object.freeze({
+  returnMs: 750,
   dropMs: 1500,
   scanMs: 1150,
   weighMs: 850,

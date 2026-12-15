@@ -28,9 +28,8 @@ const { chromium } = require("playwright"),
       assert.equal(await p.locator("#barcode").count(), 0);
       assert.equal(await p.evaluate(async () => (await listIssued()).length), 0);
       if (width < 400) {
-        await click("another");
         await p.selectOption("#sample", "unsupported");
-        await click("scan");
+        await click("another");
         await status(/Unsupported/);
         assert.match(await p.innerText(".deposit-summary"), /₱6.00/);
       }
