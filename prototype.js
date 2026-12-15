@@ -255,7 +255,7 @@ ${button("scan", "Scan & weigh", "I-scan at timbangin")}${printVoucherButton()}`
 ${button("scan", "Scan & weigh", "I-scan at timbangin", true)}
 <p>${t("The demo picks a random recyclable and weight from 0 to 5 kg. To choose a specific item or test a fault, open Demo Controls.", "Random ang recyclable at ang timbang nito mula 0 hanggang 5 kg. Buksan ang mga kontrol ng demo kung gusto mong pumili ng item o sumubok ng error.")}</p>
 <p>${t("We save material, grams, value, time, voucher and station IDs locally to issue discounts and prevent reuse.", "Lokal na itinatala ang uri, gramo, halaga, oras at mga ID ng voucher at istasyon para sa diskuwento at pag-iwas sa muling paggamit.")}</p>`;
-    if (stage === "returning")
+    if (stage === "returning" || stage === "intake")
       return `<h1>${t("Preparing the next item…", "Inihahanda ang susunod na item…")}</h1>`;
     if (stage === "deposit" || stage === "scan" || stage === "weigh")
       return `<h1>${stage === "deposit" ? t("Dropping item…", "Inihuhulog ang item…") : stage === "scan" ? t("Scanning…", "Sinusuri…") : t("Weighing…", "Tinitimbang…")}</h1><progress max="3" value="${stage === "deposit" ? 0 : stage === "scan" ? 1 : 2}"></progress>`;
@@ -482,7 +482,7 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
       });
     physicalPreview.show({
       stage,
-      showPreview: ["print", "review", "returning"].includes(stage) || sample === "random" || Object.hasOwn(rules, sample),
+      showPreview: ["print", "review", "returning", "intake"].includes(stage) || sample === "random" || Object.hasOwn(rules, sample),
       available: kioskAvailable,
       translate: t,
       ticket: $("barcode")?.closest(".ticket"),
@@ -526,16 +526,19 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
   }
   async function scan(fromReview = false) {
     busy = true;
-    if (fromReview) {
-      const duration = physicalPreview.returnToIntake();
-      if (duration) {
-        stage = "returning";
-        draw();
-        $("physical-frame")?.scrollIntoView({ block: "center", behavior: "instant" });
-        await wait(duration);
-      }
+    const returnDuration = fromReview ? physicalPreview.returnToIntake() : 0;
+    if (returnDuration) {
+      stage = "returning";
+      draw();
+      $("physical-frame")?.scrollIntoView({ block: "center", behavior: "instant" });
+      await wait(returnDuration);
     }
     physicalPreview.reset();
+    if (returnDuration) {
+      stage = "intake";
+      draw();
+      await wait(kioskPreviewTiming.intakeHoldMs);
+    }
     const random = sample === "random";
     const fixture = random ? devices.randomRecyclable() : sample;
     const modeledItem = Object.hasOwn(rules, fixture);
@@ -632,7 +635,7 @@ ${panel("cashDemo", `${button("other", other ? "Return to Store-1A" : "Test wron
       }
     } catch (e) {
       message = typeof e === "string" ? e : "storage";
-      if (["returning", "deposit", "scan", "weigh"].includes(stage)) {
+      if (["returning", "intake", "deposit", "scan", "weigh"].includes(stage)) {
         physicalPreview.reset();
         activeSignal = null;
         stage = "start";

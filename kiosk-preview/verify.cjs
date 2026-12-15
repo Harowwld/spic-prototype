@@ -55,6 +55,7 @@ async function check(engine, width, reduced, material, seed, manual = false) {
     const canvas = frame.locator("canvas");
     const ticket = p.locator(".station .ticket");
     await active("#physical-frame[data-shot=ready]");
+    const startingFrame = await canvas.evaluate((element) => element.toDataURL());
     await click("#scan");
     await active("#physical-frame canvas");
     const firstCanvas = await canvas.elementHandle();
@@ -81,6 +82,11 @@ async function check(engine, width, reduced, material, seed, manual = false) {
       await p.locator("#sample").selectOption("metal");
       await click("#another");
       await active("#physical-frame[data-shot=returning]");
+      const readyCanvas = p.locator('#physical-frame[data-shot="ready"] canvas');
+      assert(
+        (await readyCanvas.evaluate((element) => element.toDataURL())) === startingFrame,
+        "The return should land on the exact frame shown before the first scan",
+      );
       await active("#physical-frame[data-shot=motion][data-item=metal]");
       await active("#physical-frame[data-shot=scan][data-item=metal]");
       await active("#issue");
